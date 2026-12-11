@@ -460,11 +460,103 @@
     app.setAttribute('aria-busy', 'false');
     if (!dialog.isConnected) app.appendChild(dialog);
     if (state.selected) openDetail(state.selected);
+    if (keyboardRow >= 0 && !dialog.open && document.activeElement === document.body) focusBoardRow(keyboardRow);
   }
 
+  // Keyboard walk of the board, for reaching every row without a mouse.
+  // j and ArrowDown move the focus to the next visible row, k and
+  // ArrowUp to the previous one, / puts the focus in the search box,
+  // 1 and 2 switch between the pre-token board and the live-token
+  // table, g jumps to the first visible row and G to the last one,
+  // and c copies a link to the focused protocol. A focused row opens
+  // with Enter or Space through the row's own key handler, and
+  // Escape still closes the detail dialog. The shortcuts never fire
+  // while the focus sits in a field, so typing a search or picking a
+  // filter is never interrupted, and they change nothing the board
+  // shows: the rows, the ranking and the screenshots stay the same.
+  // Re-renders rebuild the table from scratch, so the row the
+  // keyboard had focused is gone after one; render() puts the focus
+  // back on the same row when the focus was lost to the page body,
+  // and leaves it alone whenever it sits on a control instead.
+  // A copied row link is the page address with the row in the hash,
+  // so opening it selects the same protocol again; the copy needs a
+  // clipboard, and on a page without one the key simply does nothing.
+  // The walk only covers the pre-token board, because the live-token
+  // table is a reference list with no detail drawer to open from it.
+  var keyboardRow = -1;
+  function boardRowNodes() {
+    return Array.prototype.slice.call(app.querySelectorAll('tbody tr'));
+  }
+  function focusBoardRow(index) {
+    var rows = boardRowNodes();
+    if (rows.length === 0) return;
+    if (index < 0) index = 0;
+    if (index > rows.length - 1) index = rows.length - 1;
+    keyboardRow = index;
+    rows[index].focus();
+  }
+  function stepBoardFocus(step) {
+    var rows = boardRowNodes();
+    if (rows.length === 0) return;
+    var at = rows.indexOf(document.activeElement);
+    if (at < 0) focusBoardRow(step > 0 ? 0 : rows.length - 1);
+    else focusBoardRow(at + step);
+  }
+  function jumpBoardFocus(where) {
+    var rows = boardRowNodes();
+    if (rows.length === 0) return;
+    focusBoardRow(where === 'last' ? rows.length - 1 : 0);
+  }
+  function focusSearchField() {
+    var box = document.getElementById('q');
+    keyboardRow = -1;
+    if (box) box.focus();
+  }
+  function switchBoardTab(tab) {
+    if (state.tab === tab) return;
+    state.tab = tab;
+    keyboardRow = -1;
+    render();
+  }
+  function focusedRowSlug() {
+    if (keyboardRow < 0) return null;
+    var list = sortedRows(filtered());
+    if (keyboardRow > list.length - 1) return null;
+    return list[keyboardRow].row.slug;
+  }
+  function copyFocusedRowLink() {
+    var slug = focusedRowSlug();
+    if (!slug) return;
+    if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+    state.selected = slug;
+    writeHash();
+    navigator.clipboard.writeText(window.location.href);
+  }
+  function isTypingElement(target) {
+    if (!target) return false;
+    var tag = (target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'select' || tag === 'textarea') return true;
+    return !!target.isContentEditable;
+  }
+  function boardShortcuts(e) {
+    if (dialog.open) return;
+    if (isTypingElement(e.target)) return;
+    if (state.tab !== 'pre-token') {
+      if (e.key === '1') { e.preventDefault(); switchBoardTab('pre-token'); }
+      return;
+    }
+    if (e.key === '/') { e.preventDefault(); focusSearchField(); }
+    else if (e.key === 'j' || e.key === 'ArrowDown') { e.preventDefault(); stepBoardFocus(1); }
+    else if (e.key === 'k' || e.key === 'ArrowUp') { e.preventDefault(); stepBoardFocus(-1); }
+    else if (e.key === 'g') { e.preventDefault(); jumpBoardFocus('first'); }
+    else if (e.key === 'G') { e.preventDefault(); jumpBoardFocus('last'); }
+    else if (e.key === '2') { e.preventDefault(); switchBoardTab('live'); }
+    else if (e.key === 'c') { e.preventDefault(); copyFocusedRowLink(); }
+  }
   readHash();
   render();
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && dialog.open) dialog.close();
   });
+  window.addEventListener('keydown', boardShortcuts);
 })();
