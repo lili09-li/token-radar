@@ -33,6 +33,22 @@ One limit, stated on the dashboard too: a protocol above the $50M floor that the
 
 "Records no token" means the snapshot carries no token record for the protocol. It is not a claim that the protocol has no token.
 
+## Keyboard shortcuts
+
+The board works from the keyboard, with no mouse and no change to what it shows. The focused row is the one the browser's focus outline marks, and opening it shows the same model figures and farm plan as clicking it:
+
+- `j` / `↓` and `k` / `↑` — move the focus down and up the visible rows.
+- `g` and `G` — jump to the first and the last visible row.
+- `Enter` or `Space` — open the detail drawer for the focused row.
+- `/` — put the focus in the search box.
+- `1` and `2` — switch between the pre-token board and the live-token table.
+- `c` — copy a link to the focused protocol, with the row in the page address, so opening the link selects the same protocol again.
+- `Escape` — close the detail drawer.
+
+The shortcuts stay quiet while the focus is in a field, so typing a search, picking a category, chain or TVL filter, or moving a sandbox slider is never interrupted by them. The walk only covers the pre-token board, because the live-token table is a reference list with no detail drawer to open from it.
+
+Re-rendering the board keeps the keyboard focus on the same row when the focus was lost to the page, and leaves it on a control when it already sits on one. The copied link needs a clipboard; on a page without one the `c` key simply does nothing.
+
 ## Run it
 
 ```sh
